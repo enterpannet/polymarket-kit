@@ -19,7 +19,8 @@ class PaperBroker(Bankroll):
             "realized_pnl": realized, "reason": reason,
         })
 
-    def buy(self, *, condition_id, question, token_id, outcome, usd, ask):
+    def buy(self, *, condition_id, question, token_id, outcome, usd, ask,
+            opened_at=None):
         if ask is None or ask <= 0:
             return None, "no_quote"
         fill = round(ask * (1.0 + self.slippage), 6)
@@ -36,7 +37,7 @@ class PaperBroker(Bankroll):
         pos_id = journal.open_position(self.conn, {
             "mode": self.mode, "condition_id": condition_id,
             "question": question, "token_id": token_id, "outcome": outcome,
-            "shares": shares, "avg_price": fill,
+            "shares": shares, "avg_price": fill, "opened_at": opened_at,
         })
         self.set_cash(cash - cost)
         pos_row = self.conn.execute(

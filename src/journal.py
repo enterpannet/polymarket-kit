@@ -55,11 +55,12 @@ def set_cash(conn, mode: str, balance: float) -> None:
 
 
 def open_position(conn, p: dict) -> int:
+    opened_at = p.get("opened_at") or _utcnow_iso()
     cur = conn.execute(
         "INSERT INTO positions(opened_at, closed_at, mode, condition_id, question,"
         " token_id, outcome, shares, avg_price, status, exit_price, realized_pnl)"
         " VALUES(?, NULL, ?, ?, ?, ?, ?, ?, ?, 'open', NULL, NULL)",
-        (_utcnow_iso(), p["mode"], p["condition_id"], p["question"],
+        (opened_at, p["mode"], p["condition_id"], p["question"],
          p["token_id"], p["outcome"], p["shares"], p["avg_price"]),
     )
     conn.commit()
