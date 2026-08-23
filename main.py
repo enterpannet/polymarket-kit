@@ -1,0 +1,87 @@
+import argparse
+import os
+import time
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+from src.apis import ApiClient
+from src.bankroll import Bankroll
+from src.config import load_config
+from src.journal import connect, init_db
+from src.live_broker import assert_live_allowed
+from src.paper_broker import PaperBroker
+from src.risk import RiskManager
+from src.runner import Runner
+
+ROOT = Path(__file__).resolve().parent
+
+
+def build_components(cfg, db_path):
+    conn = connect(db_path)
+    init_db(conn)
+    broker = PaperBroker(conn, cfg["mode"], cfg)
+    bankroll = Bankroll(conn, cfg["mode"], cfg)
+    risk = RiskManager(cfg, root=ROOT)
+    runner = Runner(cfg, conn, broker, ApiClient(), risk, bankroll)
+    return conn, runner
+
+
+def cmd_run(cfg):
+    if cfg["mode"] == "live":
+        assert_live_allowed()
+    conn, runner = build_components(cfg, os.getenv("DB_PATH", "bot.db"))
+    print(f"[start] mode={cfg['mode']} poll={cfg['poll_interval_seconds']}s")
+    print("[warn] trading involves risk; losses can reach the daily cap")
+    try:
+        while True:
+            started = time.time()
+            try:
+                for line in runner.cycle_once(runner._utcnow()):
+                    print(f"[{time.strftime('%H:%M:%S')}] {line}", flush=True)
+            except Exception as exc:
+                print(f"[error] cycle failed: {exc!r}", flush=True)
+            elapsed = time.time() - started
+            time.sleep(max(1.0, cfg["poll_interval_seconds"] - elapsed))
+    except KeyboardInterrupt:
+        print("\n[stop] saved state; bye")
+    finally:
+        conn.close()
+
+
+def cmd_status(cfg):
+    conn, runner = build_components(cfg, os.getenv("DB_PATH", "bot.db"))
+    for line in runner.status_lines():
+        print(line)
+    conn.close()
+
+
+def cmd_reset(cfg):
+    if cfg["mode"] != "paper":
+        print("refuse: reset allowed in paper mode only")
+        raise SystemExit(1)
+    db = Path(os.getenv("DB_PATH", "bot.db"))
+    if db.exists():
+        db.unlink()
+        print(f"removed {db}")
+    print("paper state cleared")
+
+
+def main():
+    load_dotenv(ROOT / ".env")
+    parser = argparse.ArgumentParser(description="Polymarket momentum bot")
+    parser.add_argument("command", nargs="?", default="run",
+                        choices=["run", "status", "reset"])
+    parser.add_argument("--config", default=str(ROOT / "config.json"))
+    args = parser.parse_args()
+    cfg = load_config(args.config)
+    if args.command == "run":
+        cmd_run(cfg)
+    elif args.command == "status":
+        cmd_status(cfg)
+    else:
+        cmd_reset(cfg)
+
+
+if __name__ == "__main__":
+    main()

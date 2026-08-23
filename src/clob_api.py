@@ -27,7 +27,7 @@ def midpoint(bid, ask):
 def spread_cents(bid, ask):
     if bid is None or ask is None:
         return None
-    return (ask - bid) * 100.0
+    return round((ask - bid) * 100.0, 6)
 
 
 def get_prices_history(token_id: str, interval: str = "6h",
