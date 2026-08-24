@@ -106,3 +106,15 @@ Polling interval default: 60 วินาที (config ได้)
 - Paper fill เป็นแบบ "เต็มจำนวนทันที" — ไม่จำลอง queue/partial fill จริง
 - Slippage เป็นค่าคงที่ ไม่ใช่ depth-aware (v2 อาจอ่าน book depth)
 - Momentum บน prediction market มัก mean-revert ใกล้ 0/100% — จึง filter เฉพาะ market ที่ endDate ไกลและราคากลาง ๆ (ไม่เข้าไม้เมื่อราคา >90¢)
+
+## 11. Dashboard UI (เพิ่มเมื่อ 2026-08-24, ผู้ใช้อนุมัติทางเลือก A Stdlib Offline)
+
+**เป้าหมาย:** หน้าเว็บ localhost ดูการทำงาน/การเปลี่ยนแปลงของบอทแบบ realtime พร้อม animation — รันเป็น process แยกจากบอท (`python main.py ui`) เปิดดูขณะบอทเทรดได้
+
+**Tech:** stdlib `ThreadingHTTPServer` + SSE push ทุก 2 วินาที (ไม่เพิ่ม dependency), frontend vanilla JS/CSS ไฟล์สถิตใน `dashboard/`, กราฟ SVG/canvas เขียนเอง ไม่ใช้ CDN
+
+**Endpoints:** `/`, `/style.css`, `/app.js` (static จากโฟลเดอร์ dashboard/ เท่านั้น) · `/api/state` (JSON snapshot) · `/api/stream` (SSE event `state`)
+
+**Data flow:** อ่าน `bot.db` (cash/positions/trades/day anchor) + ดึง best bid/ask จริงจาก CLOB เฉพาะ token ที่ถือ (cache TTL 15s, พลาด → fallback avg price) · บันทึก equity snapshot ลง table `equity_points` ทุก ≥5s ขณะเปิด dashboard (prune เกิน 3000 จุด) — กราฟคือประวัติช่วง session ที่เปิดดู
+
+**UI sections + animation:** status dot pulse · equity count-up + curve · Day P&L gauge พร้อมเส้น halt(-20%)/lock(+30%) · position cards flash เขียว/แดงเมื่อ mid เปลี่ยน + countdown เวลาถือ · trade feed slide-in ใหม่บนสุด · banner HALT/LOCK slide-down

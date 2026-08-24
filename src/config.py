@@ -24,6 +24,7 @@ DEFAULTS = {
     "scan_limit_per_cycle": 12,
     "stale_history_seconds": 900,
     "tick_size": 0.01,
+    "ui_port": 8500,
 }
 
 

@@ -26,6 +26,6 @@ def test_defaults_are_complete():
         "stop_loss_cents", "take_profit_cents", "max_hold_hours",
         "min_order_usd", "slippage_bps", "min_volume_24hr", "min_liquidity",
         "universe_size", "scan_limit_per_cycle", "stale_history_seconds",
-        "tick_size",
+        "tick_size", "ui_port",
     }
     assert required == set(DEFAULTS.keys())
