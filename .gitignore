@@ -5,3 +5,4 @@ bot.db
 bot.lock
 .env
 STOP
+dist/
