@@ -7,6 +7,7 @@ import webbrowser
 from pathlib import Path
 
 import requests
+from dotenv import load_dotenv
 
 from src.apis import ApiClient
 from src.bankroll import Bankroll

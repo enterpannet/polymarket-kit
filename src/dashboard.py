@@ -186,7 +186,11 @@ def build_server(cfg, db_path, port=8500):
             return state
 
     handler = make_handler(state_fn, static_dir)
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), handler)
+    # Bind 0.0.0.0 so the dashboard can be reached through a tunnel
+    # (localtunnel / ngrok / cloudflared). Localhost-only access is still
+    # possible via 127.0.0.1. Override by setting DASH_BIND in the env.
+    bind_host = os.environ.get("DASH_BIND", "0.0.0.0")
+    httpd = ThreadingHTTPServer((bind_host, port), handler)
     httpd._dash_conn = conn
     return httpd
 
