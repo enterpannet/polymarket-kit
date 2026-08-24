@@ -3,10 +3,10 @@
   "poll_interval_seconds": 30,
   "universe_refresh_cycles": 15,
   "paper_starting_balance": 100.0,
-  "max_position_pct": 0.10,
-  "max_open_positions": 3,
-  "daily_loss_cap_pct": 0.20,
-  "daily_profit_lock_pct": 0.30,
+  "max_position_pct": 0.1,
+  "max_open_positions": 5,
+  "daily_loss_cap_pct": 0.2,
+  "daily_profit_lock_pct": 0.3,
   "lookback_minutes": 10,
   "entry_threshold_cents": 2.0,
   "max_entry_price_cents": 90.0,
@@ -21,5 +21,6 @@
   "universe_size": 120,
   "scan_limit_per_cycle": 20,
   "stale_history_seconds": 900,
-  "tick_size": 0.01
+  "tick_size": 0.01,
+  "_saved_at": "2026-08-24T13:05:26.505434Z"
 }
