@@ -6,6 +6,10 @@ from datetime import datetime
 
 from src import journal
 from src.bankroll import Bankroll
+from src.settings_api import (
+    handle_get_config,
+    handle_post_config,
+)
 
 
 _MARKS_CACHE = {}
@@ -15,6 +19,8 @@ STATIC_FILES = {
     "/index.html": "index.html",
     "/style.css": "style.css",
     "/app.js": "app.js",
+    "/settings.html": "settings.html",
+    "/settings.js": "settings.js",
 }
 
 
@@ -100,7 +106,7 @@ def build_state(conn, cfg: dict, marks: dict, now: datetime) -> dict:
         "curve": journal.list_equity_points(conn, mode),
     }
 
-def make_handler(state_fn, static_dir):
+def make_handler(state_fn, static_dir, config_path, root):
     from http.server import BaseHTTPRequestHandler
 
     class Handler(BaseHTTPRequestHandler):
@@ -111,6 +117,9 @@ def make_handler(state_fn, static_dir):
             self.send_response(code)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
+            # Same-origin only; dashboard is meant to be opened via a tunnel
+            # so we don't expose it cross-origin.
+            self.send_header("X-Content-Type-Options", "nosniff")
             self.end_headers()
             self.wfile.write(body)
 
@@ -122,6 +131,9 @@ def make_handler(state_fn, static_dir):
                 except Exception as exc:
                     payload = json.dumps({"error": repr(exc)}).encode("utf-8")
                 self._send(200, payload, "application/json; charset=utf-8")
+                return
+            if path == "/api/config":
+                handle_get_config(self, config_path)
                 return
             if path == "/api/stream":
                 self.send_response(200)
@@ -155,6 +167,13 @@ def make_handler(state_fn, static_dir):
                 return
             self._send(404, b"not found", "text/plain")
 
+        def do_POST(self):
+            path = self.path.split("?")[0]
+            if path == "/api/config":
+                handle_post_config(self, config_path, root)
+                return
+            self._send(404, b"not found", "text/plain")
+
     return Handler
 
 
@@ -169,6 +188,11 @@ def build_server(cfg, db_path, port=8500):
     lock = threading.Lock()
     last_snapshot = [0.0]
     static_dir = str(Path(__file__).resolve().parent.parent / "dashboard")
+    config_path = os.environ.get(
+        "DASH_CONFIG_PATH",
+        str(Path(__file__).resolve().parent.parent / "config.json"),
+    )
+    ROOT = Path(__file__).resolve().parent.parent
 
     def state_fn():
         with lock:
@@ -185,13 +209,14 @@ def build_server(cfg, db_path, port=8500):
                 state["curve"] = journal.list_equity_points(conn, mode)
             return state
 
-    handler = make_handler(state_fn, static_dir)
+    handler = make_handler(state_fn, static_dir, config_path, ROOT)
     # Bind 0.0.0.0 so the dashboard can be reached through a tunnel
     # (localtunnel / ngrok / cloudflared). Localhost-only access is still
     # possible via 127.0.0.1. Override by setting DASH_BIND in the env.
     bind_host = os.environ.get("DASH_BIND", "0.0.0.0")
     httpd = ThreadingHTTPServer((bind_host, port), handler)
     httpd._dash_conn = conn
+    httpd._config_path = config_path
     return httpd
 
 

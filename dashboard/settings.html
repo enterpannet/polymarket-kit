@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings · Polymarket Bot</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  /* Settings-specific layout, scoped under .settings */
+  .settings { display: grid; gap: 16px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+  .tabs a {
+    padding: 6px 14px; border: 1px solid var(--line); border-radius: 6px;
+    color: var(--muted); text-decoration: none; font-size: 12px;
+    letter-spacing: 1px;
+  }
+  .tabs a.active { color: var(--accent); border-color: var(--accent); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+  .field {
+    display: grid; grid-template-columns: 1fr auto; gap: 8px;
+    align-items: center; padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .field:last-child { border-bottom: none; }
+  .field label { color: var(--muted); font-size: 11px; letter-spacing: 1px; }
+  .field label small { display: block; color: var(--muted); margin-top: 2px;
+    font-size: 10px; letter-spacing: 0; opacity: 0.7; }
+  .field input[type="number"] {
+    width: 110px; padding: 6px 8px;
+    background: var(--panel2); color: var(--text);
+    border: 1px solid var(--line); border-radius: 6px;
+    font-family: var(--mono); text-align: right;
+  }
+  .field input[type="number"]:focus {
+    outline: none; border-color: var(--accent);
+  }
+  .mode-row {
+    display: flex; gap: 10px; align-items: center;
+    padding: 12px; background: var(--panel2);
+    border: 1px solid var(--line); border-radius: 8px;
+    margin-bottom: 12px;
+  }
+  .mode-row select {
+    background: var(--panel2); color: var(--text);
+    border: 1px solid var(--line); border-radius: 6px;
+    padding: 6px 10px; font-family: var(--mono); font-size: 13px;
+  }
+  .mode-row .live-warn {
+    color: var(--amber); font-size: 11px;
+    display: none; margin-left: 8px;
+  }
+  .mode-row.live .live-warn { display: inline; }
+  .actions {
+    display: flex; gap: 10px; margin-top: 18px;
+    padding: 14px; background: var(--panel2);
+    border: 1px solid var(--line); border-radius: 8px;
+  }
+  button {
+    background: var(--accent); color: #0d1117; border: none;
+    padding: 8px 16px; border-radius: 6px;
+    font-family: var(--mono); font-weight: 700;
+    cursor: pointer; font-size: 12px; letter-spacing: 1px;
+  }
+  button.ghost {
+    background: transparent; color: var(--muted);
+    border: 1px solid var(--line);
+  }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  #status {
+    margin-top: 10px; padding: 10px; border-radius: 6px;
+    font-size: 12px; display: none;
+  }
+  #status.ok { display: block; background: rgba(46,160,67,.15); border: 1px solid var(--green); color: var(--green); }
+  #status.err { display: block; background: rgba(248,81,73,.15); border: 1px solid var(--red); color: var(--red); }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    display: none; align-items: center; justify-content: center;
+    z-index: 100;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; padding: 22px; min-width: 320px;
+  }
+  .modal h3 { margin-bottom: 12px; color: var(--amber); }
+  .modal input {
+    width: 100%; padding: 8px; box-sizing: border-box;
+    background: var(--panel2); color: var(--text);
+    border: 1px solid var(--line); border-radius: 6px;
+    font-family: var(--mono); margin-bottom: 12px;
+  }
+  .modal .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .banner-hint {
+    padding: 8px 12px; border-radius: 6px; font-size: 11px;
+    background: rgba(210,153,34,.1); border: 1px solid var(--amber);
+    color: var(--amber); margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">POLYMARKET <span>BOT</span></div>
+  <div class="status"><span id="dot" class="dot live"></span><span id="status-text">live</span></div>
+</header>
+
+<div class="tabs">
+  <a href="/">DASHBOARD</a>
+  <a href="/settings.html" class="active">SETTINGS</a>
+</div>
+
+<main class="settings">
+  <section class="panel">
+    <h2>MODE</h2>
+    <div id="mode-row" class="mode-row">
+      <label for="mode-sel" style="color:var(--muted); font-size:11px; letter-spacing:1px;">RUN MODE</label>
+      <select id="mode-sel">
+        <option value="paper">PAPER (เงินสมมุติ)</option>
+        <option value="live">LIVE (เงินจริง)</option>
+      </select>
+      <span class="live-warn">⚠ LIVE ใช้เงินจริง ต้องกรอก passphrase</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>RISK MANAGEMENT</h2>
+    <div class="grid2">
+      <div>
+        <div class="field">
+          <label>MAX POSITION %<small>ไม้เดียวไม่เกินกี่ % ของ equity</small></label>
+          <input type="number" id="max_position_pct" step="0.01" min="0.01" max="1">
+        </div>
+        <div class="field">
+          <label>MAX OPEN POSITIONS<small>เปิดพร้อมกันได้สูงสุด</small></label>
+          <input type="number" id="max_open_positions" step="1" min="1" max="50">
+        </div>
+        <div class="field">
+          <label>DAILY LOSS CAP %<small>ขาดทุนรวมวันนี้เกิน → halt</small></label>
+          <input type="number" id="daily_loss_cap_pct" step="0.01" min="0.01" max="1">
+        </div>
+        <div class="field">
+          <label>DAILY PROFIT LOCK %<small>กำไรวันนี้ถึง → หยุดเข้าไม้ใหม่</small></label>
+          <input type="number" id="daily_profit_lock_pct" step="0.01" min="0.01" max="5">
+        </div>
+        <div class="field">
+          <label>STOP LOSS (¢)<small>ขาดทุนต่อไม้</small></label>
+          <input type="number" id="stop_loss_cents" step="0.1" min="0.1" max="50">
+        </div>
+        <div class="field">
+          <label>TAKE PROFIT (¢)<small>กำไรต่อไม้</small></label>
+          <input type="number" id="take_profit_cents" step="0.1" min="0.1" max="50">
+        </div>
+        <div class="field">
+          <label>MAX HOLD HOURS<small>ถือนานสุดกี่ชั่วโมง</small></label>
+          <input type="number" id="max_hold_hours" step="0.1" min="0.1" max="168">
+        </div>
+      </div>
+      <div>
+        <div class="field">
+          <label>ENTRY THRESHOLD (¢)<small>ราคาขยับ ≥ นี้ใน 10 นาที → เข้า</small></label>
+          <input type="number" id="entry_threshold_cents" step="0.1" min="0.1" max="50">
+        </div>
+        <div class="field">
+          <label>MAX ENTRY PRICE<small>ไม่ซื้อ token แพงเกินนี้ (0-1)</small></label>
+          <input type="number" id="max_entry_price_cents" step="0.01" min="0.5" max="0.99">
+        </div>
+        <div class="field">
+          <label>MAX SPREAD (¢)<small>spread กว้างเกินนี้ไม่เข้า</small></label>
+          <input type="number" id="max_spread_cents" step="0.01" min="0.01" max="20">
+        </div>
+        <div class="field">
+          <label>LOOKBACK MINUTES<small>หน้าต่างวัด momentum</small></label>
+          <input type="number" id="lookback_minutes" step="1" min="1" max="240">
+        </div>
+        <div class="field">
+          <label>SLIPPAGE (bps)<small>slippage จำลองใน paper mode</small></label>
+          <input type="number" id="slippage_bps" step="1" min="0" max="2000">
+        </div>
+        <div class="field">
+          <label>MIN ORDER (USD)<small>order ขั้นต่ำ</small></label>
+          <input type="number" id="min_order_usd" step="0.5" min="0.5" max="1000">
+        </div>
+        <div class="field">
+          <label>SCAN PER CYCLE<small>จำนวน market ต่อรอบ</small></label>
+          <input type="number" id="scan_limit_per_cycle" step="1" min="1" max="500">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>FILTERS</h2>
+    <div class="grid2">
+      <div class="field">
+        <label>MIN VOLUME 24HR (USD)</label>
+        <input type="number" id="min_volume_24hr" step="100" min="0">
+      </div>
+      <div class="field">
+        <label>MIN LIQUIDITY (USD)</label>
+        <input type="number" id="min_liquidity" step="100" min="0">
+      </div>
+      <div class="field">
+        <label>POLL INTERVAL (sec)<small>รอบสแกน (5-600)</small></label>
+        <input type="number" id="poll_interval_seconds" step="1" min="5" max="600">
+      </div>
+      <div class="field">
+        <label>TICK SIZE</label>
+        <input type="number" id="tick_size" step="0.001" min="0.001" max="1">
+      </div>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button id="save-btn">SAVE &amp; RESTART BOT</button>
+    <button id="reset-btn" class="ghost">RELOAD FROM DISK</button>
+    <div id="status" style="margin-left:auto; margin-top:0; flex:1;"></div>
+  </div>
+  <div class="banner-hint">
+    💡 บอทจะ restart อัตโนมัติหลัง save (ภายใน 30 วินาที — supervisor ตรวจเจอ).
+    ถ้ากดเปลี่ยนเป็น LIVE จะมีให้กรอก passphrase (default: <code>paper2024</code>)
+  </div>
+</main>
+
+<div id="modal-bg" class="modal-bg">
+  <div class="modal">
+    <h3>🔐 Enter Live-Mode Passphrase</h3>
+    <p style="color:var(--muted); font-size:12px; margin-bottom:12px;">
+      LIVE mode ใช้เงินจริง — ต้องยืนยันตัวตน
+    </p>
+    <input id="passphrase-input" type="password" placeholder="passphrase" autocomplete="off">
+    <div id="modal-err" style="color:var(--red); font-size:11px; margin-bottom:8px;"></div>
+    <div class="modal-actions">
+      <button class="ghost" id="modal-cancel">CANCEL</button>
+      <button id="modal-confirm">CONFIRM &amp; SAVE</button>
+    </div>
+  </div>
+</div>
+
+<footer>paper trading - not investment advice</footer>
+<script src="/settings.js"></script>
+</body>
+</html>
