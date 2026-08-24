@@ -61,3 +61,29 @@ def test_day_anchor(conn):
     journal.set_day_anchor(conn, "paper", "2026-08-24", 10.0)
     journal.set_day_anchor(conn, "paper", "2026-08-24", 10.0)
     assert journal.get_day_anchor(conn, "paper", "2026-08-24") == 10.0
+
+
+def test_equity_points_roundtrip_ordering(conn):
+    journal.add_equity_point(conn, "paper", 1000.0, 10.0)
+    journal.add_equity_point(conn, "paper", 1005.0, 10.5)
+    journal.add_equity_point(conn, "paper", 1010.0, 9.8)
+    pts = journal.list_equity_points(conn, "paper")
+    assert [p["ts"] for p in pts] == [1000.0, 1005.0, 1010.0]
+    assert pts[-1]["equity"] == pytest.approx(9.8)
+
+
+def test_equity_point_upsert_same_ts(conn):
+    journal.add_equity_point(conn, "paper", 1000.0, 10.0)
+    journal.add_equity_point(conn, "paper", 1000.0, 11.0)
+    pts = journal.list_equity_points(conn, "paper")
+    assert len(pts) == 1
+    assert pts[0]["equity"] == pytest.approx(11.0)
+
+
+def test_equity_points_pruned_to_limit(conn):
+    for i in range(3100):
+        journal.add_equity_point(conn, "paper", float(i), float(i))
+    pts = journal.list_equity_points(conn, "paper")
+    assert len(pts) == 3000
+    assert pts[0]["ts"] == pytest.approx(100.0)
+    assert pts[-1]["ts"] == pytest.approx(3099.0)

@@ -123,3 +123,33 @@ def set_day_anchor(conn, mode: str, day: str, equity: float) -> None:
         (day, mode, round(equity, 2)),
     )
     conn.commit()
+
+
+EQUITY_POINTS_LIMIT = 3000
+
+
+def add_equity_point(conn, mode: str, ts: float, equity: float) -> None:
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS equity_points("
+        " mode TEXT, ts REAL, equity REAL, PRIMARY KEY(mode, ts))"
+    )
+    conn.execute(
+        "INSERT INTO equity_points(mode, ts, equity) VALUES(?, ?, ?) "
+        "ON CONFLICT(mode, ts) DO UPDATE SET equity=excluded.equity",
+        (mode, round(ts, 3), round(equity, 4)),
+    )
+    conn.execute(
+        "DELETE FROM equity_points WHERE mode=? AND ts IN ("
+        " SELECT ts FROM equity_points WHERE mode=?"
+        " ORDER BY ts DESC LIMIT -1 OFFSET ?)",
+        (mode, mode, EQUITY_POINTS_LIMIT),
+    )
+    conn.commit()
+
+
+def list_equity_points(conn, mode: str) -> list:
+    rows = conn.execute(
+        "SELECT ts, equity FROM equity_points WHERE mode=? ORDER BY ts ASC",
+        (mode,),
+    ).fetchall()
+    return [{"ts": r["ts"], "equity": r["equity"]} for r in rows]
