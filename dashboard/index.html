@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polymarket Bot Dashboard</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="brand">POLYMARKET <span>BOT</span></div>
+  <div class="status"><span id="dot" class="dot connecting"></span><span id="status-text">connecting</span></div>
+</header>
+
+<div id="banner" class="banner hidden"></div>
+
+<main>
+  <section class="cards">
+    <div class="card wide">
+      <div class="label">EQUITY</div>
+      <div id="equity" class="big">$0.00</div>
+      <svg id="curve" viewBox="0 0 300 64" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="card">
+      <div class="label">DAY P&L</div>
+      <div id="daypnl" class="big">+0.00%</div>
+      <div class="gauge">
+        <div id="gauge-fill"></div>
+        <div class="tick halt"></div>
+        <div class="tick lock"></div>
+        <div class="tick zero"></div>
+      </div>
+      <div class="gauge-labels"><span>halt -20%</span><span>0</span><span>lock +30%</span></div>
+    </div>
+    <div class="card">
+      <div class="label">CASH / POSITIONS</div>
+      <div id="cash" class="big">$0.00</div>
+      <div id="poscount" class="sub">0 open</div>
+      <div id="mode-badge" class="badge">PAPER</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>OPEN POSITIONS</h2>
+    <div id="positions" class="empty">no open positions</div>
+  </section>
+
+  <section class="panel">
+    <h2>TRADE FEED</h2>
+    <ul id="trades" class="empty"><li class="empty-msg">no trades yet</li></ul>
+  </section>
+</main>
+
+<footer>paper trading - not investment advice · updates every 2s via SSE</footer>
+<script src="/app.js"></script>
+</body>
+</html>

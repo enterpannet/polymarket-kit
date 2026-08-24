@@ -72,11 +72,18 @@ def cmd_reset(cfg):
     print("paper state cleared")
 
 
+def cmd_ui(cfg):
+    from src.dashboard import serve_forever
+
+    serve_forever(cfg, os.getenv("DB_PATH", "bot.db"),
+                  port=int(cfg.get("ui_port", 8500)))
+
+
 def main():
     load_dotenv(ROOT / ".env")
     parser = argparse.ArgumentParser(description="Polymarket momentum bot")
     parser.add_argument("command", nargs="?", default="run",
-                        choices=["run", "status", "reset"])
+                        choices=["run", "status", "reset", "ui"])
     parser.add_argument("--config", default=str(ROOT / "config.json"))
     args = parser.parse_args()
     cfg = load_config(args.config)
@@ -84,6 +91,8 @@ def main():
         cmd_run(cfg)
     elif args.command == "status":
         cmd_status(cfg)
+    elif args.command == "ui":
+        cmd_ui(cfg)
     else:
         cmd_reset(cfg)
 

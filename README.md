@@ -50,6 +50,14 @@ Copy-Item .env.example .env   # กรอกภายหลังเมื่อ
 - [ ] รัน `python main.py run` แล้ว **พิมพ์ LIVE** ยืนยัน
 - [ ] ครั้งแรก ๆ ตรวจสอบออเดอร์จริงบนเว็บด้วยตา และเริ่มด้วยเงินน้อย ($1)
 
+## Dashboard UI (ดูบอทแบบ realtime)
+
+```powershell
+.\.venv\Scripts\python main.py ui
+```
+
+เปิด browser ที่ http://127.0.0.1:8500 อัตโนมัติ — เห็น equity วิ่ง, กราฟ, ไม้ที่ถือ (ราคากระพริบเขียว/แดงตาม mid จริง), trade feed, และ banner HALT/LOCK อัปเดตทุก 2 วินาที (SSE) · รันพร้อมกับ `main.py run` ได้ (แยก process) · port เปลี่ยนได้ที่ `config.json` → `ui_port`
+
 ## Kill Switch
 
 สร้างไฟล์ชื่อ `STOP` ในโฟลเดอร์โปรเจกต์:
