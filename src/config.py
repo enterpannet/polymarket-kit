@@ -20,7 +20,7 @@ DEFAULTS = {
     "slippage_bps": 50,
     "min_volume_24hr": 10000,
     "min_liquidity": 5000,
-    "universe_size": 40,
+    "universe_size": 120,
     "scan_limit_per_cycle": 20,
     "stale_history_seconds": 900,
     "tick_size": 0.01,

@@ -21,13 +21,13 @@ def _parse_end(end_str):
         return None
 
 
-def fetch_markets(limit: int = 100) -> list:
+def fetch_markets(limit: int = 200) -> list:
     params = {
         "active": "true",
         "closed": "false",
         "order": "volume24hr",
         "ascending": "false",
-        "limit": limit,
+        "limit": min(limit, 500),
     }
     resp = requests.get(GAMMA_URL, params=params, timeout=20)
     resp.raise_for_status()

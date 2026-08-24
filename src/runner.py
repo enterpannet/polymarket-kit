@@ -24,7 +24,8 @@ class Runner:
         return datetime.now(timezone.utc)
 
     def refresh_universe(self, now) -> int:
-        raws = self.apis.fetch_markets(limit=100)
+        raws = self.apis.fetch_markets(
+            limit=int(self.cfg["universe_size"]) + 80)
         self.universe = filter_universe(raws, self.cfg, now)
         self.cycles_since_refresh = 0
         return len(self.universe)
