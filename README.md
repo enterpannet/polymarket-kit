@@ -52,11 +52,7 @@ Copy-Item .env.example .env   # กรอกภายหลังเมื่อ
 
 ## Dashboard UI (ดูบอทแบบ realtime)
 
-```powershell
-.\.venv\Scripts\python main.py ui
-```
-
-เปิด browser ที่ http://127.0.0.1:8500 อัตโนมัติ — เห็น equity วิ่ง, กราฟ, ไม้ที่ถือ (ราคากระพริบเขียว/แดงตาม mid จริง), trade feed, และ banner HALT/LOCK อัปเดตทุก 2 วินาที (SSE) · รันพร้อมกับ `main.py run` ได้ (แยก process) · port เปลี่ยนได้ที่ `config.json` → `ui_port`
+รันบอทปกติ (`start-bot.cmd` หรือ `python main.py run`) dashboard จะ **เปิดใน browser ให้อัตโนมัติ** ที่ http://127.0.0.1:8500 — อยู่ใน process เดียวกัน กด Ctrl+C ปิดพร้อมกัน · ปิด auto-start ได้ที่ `config.json` → `"ui_autostart": false` · หรือเปิดแยกต่างหาก: `python main.py ui`
 
 ## Kill Switch
 
