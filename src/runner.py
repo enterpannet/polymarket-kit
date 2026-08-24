@@ -17,6 +17,7 @@ class Runner:
         self.mode = cfg["mode"]
         self.universe = []
         self.cycles_since_refresh = 10 ** 9
+        self.scan_offset = 0
 
     def _utcnow(self) -> datetime:
         return datetime.now(timezone.utc)
@@ -90,6 +91,16 @@ class Runner:
             total += pos["shares"] * mid
         return total
 
+    def _scan_window(self) -> list:
+        n = len(self.universe)
+        if n == 0:
+            return []
+        limit = min(int(self.cfg["scan_limit_per_cycle"]), n)
+        window = [self.universe[(self.scan_offset + i) % n]
+                  for i in range(limit)]
+        self.scan_offset = (self.scan_offset + limit) % n
+        return window
+
     def scan_entries(self, now):
         logs = []
         mark_value = self._marks_value()
@@ -107,7 +118,7 @@ class Runner:
             logs.append("HALT: daily loss cap reached, no new entries today")
             return logs
 
-        for market in self.universe[: int(self.cfg["scan_limit_per_cycle"])]:
+        for market in self._scan_window():
             open_count = journal.count_open(self.conn, self.mode)
             if open_count >= int(self.cfg["max_open_positions"]):
                 break

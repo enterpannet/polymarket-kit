@@ -76,21 +76,22 @@ New-Item STOP
 | Key | ค่าเริ่มต้น | ความหมาย |
 |---|---|---|
 | mode | paper | paper หรือ live |
-| poll_interval_seconds | 60 | รอบสแกน |
-| paper_starting_balance | 10.0 | เงินสมมุติเริ่มต้น |
+| poll_interval_seconds | 30 | รอบสแกน |
+| paper_starting_balance | 10.0 | เงินสมุติเริ่มต้น |
 | max_position_pct | 0.10 | ขนาดไม้ต่อไม้ (% ของ equity) |
 | max_open_positions | 3 | จำนวนไม้สูงสุดพร้อมกัน |
 | daily_loss_cap_pct | 0.20 | ขาดทุนวันละเท่านี้ → halt |
 | daily_profit_lock_pct | 0.30 | กำไรวันละเท่านี้ → lock ไม่เข้าเพิ่ม |
 | lookback_minutes | 10 | หน้าต่างวัด momentum |
-| entry_threshold_cents | 3.0 | ขยับเท่านี้ถึงเข้า |
+| entry_threshold_cents | 2.0 | ขยับเท่านี้ถึงเข้า |
 | max_entry_price_cents | 90.0 | ไม่ซื้อ token แพงกว่านี้ |
-| max_spread_cents | 2.0 | spread กว้างกว่านี้ไม่เข้า |
+| max_spread_cents | 3.0 | spread กว้างกว่านี้ไม่เข้า |
 | stop_loss_cents / take_profit_cents | 3 / 4 | SL/TP |
 | max_hold_hours | 6 | ถือนานสุดกี่ชั่วโมง |
 | min_order_usd | 1.0 | order ขั้นต่ำ (กติกา Polymarket) |
 | slippage_bps | 50 | slippage จำลองใน paper (0.5%) |
 | min_volume_24hr / min_liquidity | 10000 / 5000 | ตัวกรองคุณภาพ market |
+| scan_limit_per_cycle | 20 | จำนวน market ต่อรอบ (หมุนเวียนครบทุกตัว) |
 
 ## ตรวจสอบ API connection
 

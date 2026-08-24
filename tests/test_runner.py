@@ -132,6 +132,20 @@ def test_daily_loss_halt_flattens(parts):
     assert any("halt" in ln.lower() for ln in logs)
 
 
+def test_scan_window_rotates_through_universe(parts):
+    r = make_runner(parts)
+    r.refresh_universe(NOW)
+    r.universe = [{"condition_id": f"c{i}"} for i in range(5)]
+    r.cfg = dict(r.cfg, scan_limit_per_cycle=2)
+    seen = []
+    for _ in range(3):
+        window = r._scan_window()
+        seen.extend(m["condition_id"] for m in window)
+    assert seen[:5] == ["c0", "c1", "c2", "c3", "c4"]
+    assert len(seen) == 6
+    assert seen[5] == "c0"
+
+
 def test_status_lines_offline(parts):
     r = make_runner(parts)
     r.cycle_once(NOW)
