@@ -18,6 +18,7 @@ class Runner:
         self.universe = []
         self.cycles_since_refresh = 10 ** 9
         self.scan_offset = 0
+        self.cycles = 0
 
     def _utcnow(self) -> datetime:
         return datetime.now(timezone.utc)
@@ -102,7 +103,12 @@ class Runner:
         return window
 
     def scan_entries(self, now):
+        from collections import Counter
+
         logs = []
+        reasons = Counter()
+        best = None
+        evaluated = 0
         mark_value = self._marks_value()
         equity = self.bankroll.equity(mark_value)
         day = now.astimezone(timezone.utc).date().isoformat()
@@ -115,7 +121,10 @@ class Runner:
             closed = self.flatten_all("daily_loss_halt", now)
             if closed:
                 logs.append(f"HALT: flattened {closed} position(s)")
-            logs.append("HALT: daily loss cap reached, no new entries today")
+            logs.append(
+                f"cycle {self.cycles} | open {journal.count_open(self.conn, self.mode)}"
+                f"/{int(self.cfg['max_open_positions'])} | eq ${equity:.2f}"
+                f" | day {pnl_pct * 100:+.1f}% | HALT - no scanning today")
             return logs
 
         for market in self._scan_window():
@@ -126,11 +135,17 @@ class Runner:
             no = market["tokens"][1]
             _, ask_yes, mid_yes, spread_yes = self._quote(yes["token_id"])
             if mid_yes is None:
+                reasons["no_quote"] += 1
                 continue
             history = self.apis.get_prices_history(yes["token_id"])
             signal = evaluate(history, yes_price=mid_yes, spread=spread_yes,
                               cfg=self.cfg, now_ts=int(now.timestamp()))
+            evaluated += 1
             if signal["action"] != "buy":
+                reasons[signal["reason"]] += 1
+                d = abs(signal["delta_cents"])
+                if best is None or d > best[0]:
+                    best = (d, signal["delta_cents"], market["question"])
                 continue
             if signal["buy_outcome"] == "YES":
                 token = yes
@@ -151,6 +166,7 @@ class Runner:
                 entry_price_cents=entry_price_cents,
                 halted=False, locked=locked)
             if not ok:
+                reasons[why] += 1
                 logs.append(f"SKIP {signal['buy_outcome']} "
                             f"{market['question'][:40]} reason={why}")
                 continue
@@ -169,9 +185,22 @@ class Runner:
                         f"${size:.2f} @{entry_ask:.2f} "
                         f"delta={signal['delta_cents']:+.1f}c")
             break
+
+        reason_txt = " ".join(f"{k}x{v}"
+                              for k, v in reasons.most_common()) or "clean"
+        best_txt = ""
+        if best is not None:
+            best_txt = f' | best {best[1]:+.1f}c "{best[2][:32]}"'
+        logs.append(
+            f"cycle {self.cycles} | open "
+            f"{journal.count_open(self.conn, self.mode)}"
+            f"/{int(self.cfg['max_open_positions'])} | eq ${equity:.2f} | day"
+            f" {pnl_pct * 100:+.1f}% | scanned {evaluated}: {reason_txt}"
+            f"{best_txt}")
         return logs
 
     def cycle_once(self, now) -> list:
+        self.cycles += 1
         logs = []
         if self.risk.stop_file_exists():
             closed = self.flatten_all("kill_switch", now)

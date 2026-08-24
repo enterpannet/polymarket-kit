@@ -146,6 +146,15 @@ def test_scan_window_rotates_through_universe(parts):
     assert seen[5] == "c0"
 
 
+def test_cycle_log_has_summary_line(parts):
+    logs = make_runner(parts).cycle_once(NOW)
+    summary = [ln for ln in logs if ln.startswith("cycle 1 |")]
+    assert len(summary) == 1
+    assert "eq $10.00" in summary[0]
+    assert "day +0.0%" in summary[0]
+    assert "scanned" in summary[0]
+
+
 def test_status_lines_offline(parts):
     r = make_runner(parts)
     r.cycle_once(NOW)
