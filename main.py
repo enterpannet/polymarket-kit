@@ -1,5 +1,6 @@
 import argparse
 import os
+import sys
 import threading
 import time
 import webbrowser
@@ -18,6 +19,19 @@ from src.runner import Runner
 from src.single_instance import acquire_lock, release_lock
 
 ROOT = Path(__file__).resolve().parent
+
+
+def force_utf8_stdio():
+    for stream in (sys.stdout, sys.stderr):
+        enc = getattr(stream, "encoding", "") or ""
+        if enc.lower().replace("-", "") not in ("utf8",):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
+force_utf8_stdio()
 
 
 def build_components(cfg, db_path):

@@ -2,7 +2,7 @@
   "mode": "paper",
   "poll_interval_seconds": 60,
   "universe_refresh_cycles": 15,
-  "paper_starting_balance": 10.0,
+  "paper_starting_balance": 100.0,
   "max_position_pct": 0.10,
   "max_open_positions": 3,
   "daily_loss_cap_pct": 0.20,
