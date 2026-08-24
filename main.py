@@ -13,6 +13,7 @@ from src.live_broker import assert_live_allowed
 from src.paper_broker import PaperBroker
 from src.risk import RiskManager
 from src.runner import Runner
+from src.single_instance import acquire_lock, release_lock
 
 ROOT = Path(__file__).resolve().parent
 
@@ -30,6 +31,9 @@ def build_components(cfg, db_path):
 def cmd_run(cfg):
     if cfg["mode"] == "live":
         assert_live_allowed()
+    if not acquire_lock(ROOT):
+        print("another bot instance is already running (bot.lock)")
+        raise SystemExit(1)
     conn, runner = build_components(cfg, os.getenv("DB_PATH", "bot.db"))
     print(f"[start] mode={cfg['mode']} poll={cfg['poll_interval_seconds']}s")
     print("[warn] trading involves risk; losses can reach the daily cap")
@@ -47,6 +51,7 @@ def cmd_run(cfg):
         print("\n[stop] saved state; bye")
     finally:
         conn.close()
+        release_lock(ROOT)
 
 
 def cmd_status(cfg):

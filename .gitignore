@@ -2,5 +2,6 @@
 __pycache__/
 .pytest_cache/
 bot.db
+bot.lock
 .env
 STOP
