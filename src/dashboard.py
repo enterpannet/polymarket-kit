@@ -1,4 +1,6 @@
 import json
+import os
+import threading
 import time
 from datetime import datetime
 
@@ -7,6 +9,13 @@ from src.bankroll import Bankroll
 
 
 _MARKS_CACHE = {}
+
+STATIC_FILES = {
+    "/": "index.html",
+    "/index.html": "index.html",
+    "/style.css": "style.css",
+    "/app.js": "app.js",
+}
 
 
 def _quote_token(token_id: str):
@@ -90,3 +99,111 @@ def build_state(conn, cfg: dict, marks: dict, now: datetime) -> dict:
         },
         "curve": journal.list_equity_points(conn, mode),
     }
+
+def make_handler(state_fn, static_dir):
+    from http.server import BaseHTTPRequestHandler
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def _send(self, code, body: bytes, ctype: str):
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            path = self.path.split("?")[0]
+            if path == "/api/state":
+                try:
+                    payload = json.dumps(state_fn()).encode("utf-8")
+                except Exception as exc:
+                    payload = json.dumps({"error": repr(exc)}).encode("utf-8")
+                self._send(200, payload, "application/json; charset=utf-8")
+                return
+            if path == "/api/stream":
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Cache-Control", "no-cache")
+                self.end_headers()
+                try:
+                    while True:
+                        data = json.dumps(state_fn())
+                        self.wfile.write(f"data: {data}\n\n".encode("utf-8"))
+                        self.wfile.flush()
+                        time.sleep(2)
+                except (ConnectionAbortedError, ConnectionResetError,
+                        BrokenPipeError, OSError):
+                    return
+            if path in STATIC_FILES:
+                fp = os.path.join(static_dir, STATIC_FILES[path])
+                try:
+                    with open(fp, "rb") as f:
+                        body = f.read()
+                except OSError:
+                    self._send(404, b"not found", "text/plain")
+                    return
+                if fp.endswith(".html"):
+                    ctype = "text/html; charset=utf-8"
+                elif fp.endswith(".css"):
+                    ctype = "text/css; charset=utf-8"
+                else:
+                    ctype = "application/javascript; charset=utf-8"
+                self._send(200, body, ctype)
+                return
+            self._send(404, b"not found", "text/plain")
+
+    return Handler
+
+
+def serve_forever(cfg, db_path, port=8500, open_browser=True):
+    from http.server import ThreadingHTTPServer
+    from pathlib import Path
+
+    conn = journal.connect(db_path)
+    journal.init_db(conn)
+    mode = cfg["mode"]
+    lock = threading.Lock()
+    last_snapshot = [0.0]
+    static_dir = str(Path(__file__).resolve().parent.parent / "dashboard")
+
+    def state_fn():
+        with lock:
+            open_positions = journal.list_open(conn, mode)
+            token_ids = [p["token_id"] for p in open_positions]
+            marks = fetch_marks(token_ids) if token_ids else {}
+            state = build_state(conn, cfg, marks,
+                                datetime.now().astimezone())
+            now_ts = time.time()
+            if now_ts - last_snapshot[0] >= 5.0:
+                journal.add_equity_point(conn, mode, now_ts,
+                                         state["equity"])
+                last_snapshot[0] = now_ts
+                state["curve"] = journal.list_equity_points(conn, mode)
+            return state
+
+    handler = make_handler(state_fn, static_dir)
+    try:
+        httpd = ThreadingHTTPServer(("127.0.0.1", port), handler)
+    except OSError:
+        print(f"[ui] port {port} busy - dashboard already running?")
+        raise SystemExit(1)
+
+    print(f"[ui] dashboard at http://127.0.0.1:{port}  (Ctrl+C to stop)")
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    if open_browser:
+        import webbrowser
+
+        threading.Timer(
+            1.0, lambda: webbrowser.open(f"http://127.0.0.1:{port}")
+        ).start()
+    try:
+        while True:
+            time.sleep(3600)
+    except KeyboardInterrupt:
+        print("\n[ui] stopped")
+    finally:
+        httpd.shutdown()
+        conn.close()
