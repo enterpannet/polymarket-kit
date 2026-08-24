@@ -1,6 +1,8 @@
 import argparse
 import os
+import threading
 import time
+import webbrowser
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -34,9 +36,24 @@ def cmd_run(cfg):
     if not acquire_lock(ROOT):
         print("another bot instance is already running (bot.lock)")
         raise SystemExit(1)
-    conn, runner = build_components(cfg, os.getenv("DB_PATH", "bot.db"))
+    db_path = os.getenv("DB_PATH", "bot.db")
+    conn, runner = build_components(cfg, db_path)
     print(f"[start] mode={cfg['mode']} poll={cfg['poll_interval_seconds']}s")
     print("[warn] trading involves risk; losses can reach the daily cap")
+    if cfg.get("ui_autostart", True):
+        try:
+            from src.dashboard import build_server
+
+            httpd = build_server(cfg, db_path,
+                                 port=int(cfg.get("ui_port", 8500)))
+            url = f"http://127.0.0.1:{httpd.server_address[1]}"
+            threading.Thread(target=httpd.serve_forever, daemon=True).start()
+            print(f"[ui] dashboard at {url}")
+            webbrowser.open(url)
+        except OSError:
+            print("[ui] port busy - run 'main.py ui' later to view manually")
+        except Exception as exc:
+            print(f"[ui] disabled ({exc!r})")
     try:
         while True:
             started = time.time()

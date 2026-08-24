@@ -25,6 +25,7 @@ DEFAULTS = {
     "stale_history_seconds": 900,
     "tick_size": 0.01,
     "ui_port": 8500,
+    "ui_autostart": True,
 }
 
 

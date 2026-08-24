@@ -115,3 +115,24 @@ def test_fetch_marks_quote_error_gives_none(monkeypatch):
     monkeypatch.setattr(dash, "_quote_token", boom)
     dash._MARKS_CACHE.clear()
     assert fetch_marks(["bad"], cache_ttl_s=15, now=100.0) == {"bad": None}
+
+
+def test_build_server_binds_ephemeral_port(tmp_path):
+    import threading
+    import urllib.request
+
+    from src.dashboard import build_server
+
+    db = tmp_path / "ui.db"
+    httpd = build_server(CFG, str(db), port=0)
+    port = httpd.server_address[1]
+    assert port > 0
+    worker = threading.Thread(target=httpd.serve_forever, daemon=True)
+    worker.start()
+    try:
+        with urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/api/state", timeout=10) as r:
+            data = json.loads(r.read())
+        assert data["cash"] == pytest.approx(10.0)
+    finally:
+        httpd.shutdown()

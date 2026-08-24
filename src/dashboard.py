@@ -158,7 +158,8 @@ def make_handler(state_fn, static_dir):
     return Handler
 
 
-def serve_forever(cfg, db_path, port=8500, open_browser=True):
+def build_server(cfg, db_path, port=8500):
+    """Bind dashboard HTTP server. Returns (httpd, url) or raises OSError."""
     from http.server import ThreadingHTTPServer
     from pathlib import Path
 
@@ -185,20 +186,25 @@ def serve_forever(cfg, db_path, port=8500, open_browser=True):
             return state
 
     handler = make_handler(state_fn, static_dir)
+    httpd = ThreadingHTTPServer(("127.0.0.1", port), handler)
+    httpd._dash_conn = conn
+    return httpd
+
+
+def serve_forever(cfg, db_path, port=8500, open_browser=True):
     try:
-        httpd = ThreadingHTTPServer(("127.0.0.1", port), handler)
+        httpd = build_server(cfg, db_path, port=port)
     except OSError:
         print(f"[ui] port {port} busy - dashboard already running?")
         raise SystemExit(1)
 
-    print(f"[ui] dashboard at http://127.0.0.1:{port}  (Ctrl+C to stop)")
+    url = f"http://127.0.0.1:{httpd.server_address[1]}"
+    print(f"[ui] dashboard at {url}  (Ctrl+C to stop)")
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     if open_browser:
         import webbrowser
 
-        threading.Timer(
-            1.0, lambda: webbrowser.open(f"http://127.0.0.1:{port}")
-        ).start()
+        threading.Timer(1.0, lambda: webbrowser.open(url)).start()
     try:
         while True:
             time.sleep(3600)
@@ -206,4 +212,4 @@ def serve_forever(cfg, db_path, port=8500, open_browser=True):
         print("\n[ui] stopped")
     finally:
         httpd.shutdown()
-        conn.close()
+        httpd._dash_conn.close()
