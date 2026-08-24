@@ -35,6 +35,9 @@ def init_db(conn: sqlite3.Connection) -> None:
         CREATE TABLE IF NOT EXISTS day_anchor(
             day TEXT, mode TEXT, equity REAL, PRIMARY KEY(day, mode)
         );
+        CREATE TABLE IF NOT EXISTS equity_points(
+            mode TEXT, ts REAL, equity REAL, PRIMARY KEY(mode, ts)
+        );
         """
     )
     conn.commit()
@@ -129,10 +132,6 @@ EQUITY_POINTS_LIMIT = 3000
 
 
 def add_equity_point(conn, mode: str, ts: float, equity: float) -> None:
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS equity_points("
-        " mode TEXT, ts REAL, equity REAL, PRIMARY KEY(mode, ts))"
-    )
     conn.execute(
         "INSERT INTO equity_points(mode, ts, equity) VALUES(?, ?, ?) "
         "ON CONFLICT(mode, ts) DO UPDATE SET equity=excluded.equity",
