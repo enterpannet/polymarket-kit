@@ -1,13 +1,11 @@
-import requests
+from src import net
 
 CLOB_URL = "https://clob.polymarket.com"
 
 
 def get_book(token_id: str) -> dict:
-    resp = requests.get(f"{CLOB_URL}/book",
+    return net.get_json(f"{CLOB_URL}/book",
                         params={"token_id": token_id}, timeout=20)
-    resp.raise_for_status()
-    return resp.json()
 
 
 def best_bid_ask(book: dict):
@@ -33,10 +31,9 @@ def spread_cents(bid, ask):
 def get_prices_history(token_id: str, interval: str = "6h",
                        fidelity: int = 5) -> list:
     params = {"market": token_id, "interval": interval, "fidelity": fidelity}
-    resp = requests.get(f"{CLOB_URL}/prices-history", params=params,
-                        timeout=20)
-    resp.raise_for_status()
-    history = resp.json().get("history", [])
+    payload = net.get_json(f"{CLOB_URL}/prices-history", params=params,
+                           timeout=20)
+    history = payload.get("history", [])
     points = [{"t": int(point["t"]), "p": float(point["p"])}
               for point in history]
     points.sort(key=lambda x: x["t"])

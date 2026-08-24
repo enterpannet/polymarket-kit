@@ -1,7 +1,7 @@
 import json
 from datetime import datetime, timedelta
 
-import requests
+from src import net
 
 GAMMA_URL = "https://gamma-api.polymarket.com/markets"
 
@@ -29,9 +29,8 @@ def fetch_markets(limit: int = 200) -> list:
         "ascending": "false",
         "limit": min(limit, 500),
     }
-    resp = requests.get(GAMMA_URL, params=params, timeout=20)
-    resp.raise_for_status()
-    return resp.json()
+    resp_json = net.get_json(GAMMA_URL, params=params, timeout=20)
+    return resp_json
 
 
 def parse_market(raw: dict):

@@ -6,13 +6,14 @@ import time
 import webbrowser
 from pathlib import Path
 
-from dotenv import load_dotenv
+import requests
 
 from src.apis import ApiClient
 from src.bankroll import Bankroll
 from src.config import load_config
 from src.journal import connect, init_db
 from src.live_broker import assert_live_allowed
+from src import net
 from src.paper_broker import PaperBroker
 from src.risk import RiskManager
 from src.runner import Runner
@@ -69,15 +70,27 @@ def cmd_run(cfg):
         except Exception as exc:
             print(f"[ui] disabled ({exc!r})")
     try:
+        offline = False
         while True:
             started = time.time()
             try:
                 for line in runner.cycle_once(runner._utcnow()):
                     print(f"[{time.strftime('%H:%M:%S')}] {line}", flush=True)
+                if offline:
+                    print(f"[{time.strftime('%H:%M:%S')}] [net] back online",
+                          flush=True)
+                    offline = False
+            except requests.RequestException as exc:
+                if not offline:
+                    print(f"[{time.strftime('%H:%M:%S')}] [net] OFFLINE -"
+                          f" retrying every cycle ({exc.__class__.__name__})",
+                          flush=True)
+                    offline = True
             except Exception as exc:
                 print(f"[error] cycle failed: {exc!r}", flush=True)
             elapsed = time.time() - started
-            time.sleep(max(1.0, cfg["poll_interval_seconds"] - elapsed))
+            wait = net.backoff_seconds(cfg["poll_interval_seconds"], offline)
+            time.sleep(max(1.0, wait - elapsed))
     except KeyboardInterrupt:
         print("\n[stop] saved state; bye")
     finally:
